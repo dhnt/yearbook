@@ -14,6 +14,14 @@ never publishes anything.
 
 Made for the DEV New Year Challenge 2026, prompt "Build Your 2026 Archive".
 
+## A year in twelve tiles
+
+The page shown here is a real example, the author's own 2026.
+
+![The twelve-card 2026 archive in light appearance](docs/archive-2026/page-light-1440.png)
+
+A year of building bashy: twelve selected cards from public project history, posts and personal reflections. The picture was captured in a 1440-pixel-wide Chrome viewport. [Download the one-file archive](docs/archive-2026/index.html); GitHub displays its source rather than hosting it as a live page.
+
 ## Local review
 
 ![Yearbook review screen with fictional sample data, phone width dark](docs/screenshots/review-390-dark.png)
