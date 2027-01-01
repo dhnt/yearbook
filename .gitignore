@@ -1,0 +1,4 @@
+/yearbook
+*.tmp
+/site/
+/state.json

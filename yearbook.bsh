@@ -1,0 +1,47 @@
+#!/usr/bin/env -S bashy --bashsharp
+# One body, two orientations: executable Bash# skill-script and its Go engine.
+
+~~~skill as guide
+---
+name: yearbook
+description: Turn a person's local git history and a list of their public posts into a year-in-review page, month by month. Every card starts private; a scrubber removes or flags secrets, addresses, computer names, home paths and people's names; the person approves card by card on a local page; the export holds approved cards only, as one offline page. Never publishes.
+metadata:
+  requires: "has=git"
+---
+# yearbook: your year in code, private until you approve
+
+```sh
+bashy yearbook sample --out ~/yearbook-demo            # made-up data to try it
+bashy yearbook collect --repo DIR --posts posts.json --year 2026 --state ~/.yearbook/2026.json
+bashy yearbook review --state ~/.yearbook/2026.json    # http://127.0.0.1:8426, the person clicks
+bashy yearbook export --state ~/.yearbook/2026.json --out ~/yearbook-site
+```
+
+Rules for an agent using this skill:
+- Run `collect`, `status` and `export` for the person. There is no approve command: approving is the person's choice, card by card, on the review page they read.
+- Every card starts private. A held card (secret or doubt) cannot be approved; do not try to edit the state file to get around it.
+- `export` writes a file only. Publishing it is the person's decision and their own action.
+- Every month: `bashy schedule add --name yearbook --cron "0 9 1 * *" -- bashy yearbook collect --repo DIR --posts posts.json --state ~/.yearbook/2026.json` refreshes the cards; new cards wait for your approval.
+~~~
+
+set -euo pipefail
+export BASHY_HINTS=off
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+if [[ ${1:-} == --skill ]]; then
+  # print the skill block above, without its fences
+  sed -n '/^~~~skill as guide$/,/^~~~$/p' "$here/yearbook.bsh" | sed '1d;$d'
+  exit 0
+fi
+ext=; [[ ${OS:-} == Windows_NT || ${OSTYPE:-} == msys* || ${OSTYPE:-} == cygwin* ]] && ext=.exe
+bin="${XDG_CACHE_HOME:-$HOME/.cache}/yearbook/yearbook$ext"
+stale=false
+[[ -x "$bin" ]] || stale=true
+for src in "$here"/*.go "$here/go.mod"; do
+  [[ -e "$src" && "$src" -nt "$bin" ]] && stale=true
+done
+if [[ $stale == true ]]; then
+  mkdir -p "${bin%/*}"
+  run_go() { if command -v go >/dev/null 2>&1; then go "$@"; else BASHY_ADAPTER_INPROC=1 "${BASHY_SELF:-bashy}" go "$@"; fi; }
+  (cd "$here" && GOWORK=off CGO_ENABLED=0 run_go build -buildvcs=false -trimpath -o "$bin.tmp.$$" . && mv -f "$bin.tmp.$$" "$bin")
+fi
+exec "$bin" "$@"
